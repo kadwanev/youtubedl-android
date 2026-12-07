@@ -1,11 +1,12 @@
 package com.yausername.youtubedl_android_example;
 
-import android.Manifest;
 import android.annotation.SuppressLint;
-import android.content.pm.PackageManager;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -18,7 +19,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 
 import com.yausername.youtubedl_android.YoutubeDL;
 import com.yausername.youtubedl_android.YoutubeDLRequest;
@@ -109,13 +109,19 @@ public class DownloadingExampleActivity extends AppCompatActivity implements Vie
     }
 
     private void startDownload() {
-        if (downloading) {
-            Toast.makeText(DownloadingExampleActivity.this, "cannot start download. a download is already in progress", Toast.LENGTH_LONG).show();
+        if (!Environment.isExternalStorageManager()) {
+            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+            Uri uri = Uri.fromParts("package", getPackageName(), null);
+            intent.setData(uri);
+            startActivity(intent);
+            Toast.makeText(DownloadingExampleActivity.this,
+                    "enable 'All files access' for this app, then tap Start again",
+                    Toast.LENGTH_LONG).show();
             return;
         }
 
-        if (!isStoragePermissionGranted()) {
-            Toast.makeText(DownloadingExampleActivity.this, "grant storage permission and retry", Toast.LENGTH_LONG).show();
+        if (downloading) {
+            Toast.makeText(DownloadingExampleActivity.this, "cannot start download. a download is already in progress", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -178,7 +184,7 @@ public class DownloadingExampleActivity extends AppCompatActivity implements Vie
     private File getDownloadLocation() {
         File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
         File youtubeDLDir = new File(downloadsDir, "youtubedl-android");
-        if (!youtubeDLDir.exists()) youtubeDLDir.mkdir();
+        if (!youtubeDLDir.exists()) youtubeDLDir.mkdirs();
         return youtubeDLDir;
     }
 
@@ -186,15 +192,5 @@ public class DownloadingExampleActivity extends AppCompatActivity implements Vie
         tvDownloadStatus.setText(getString(R.string.download_start));
         progressBar.setProgress(0);
         pbLoading.setVisibility(View.VISIBLE);
-    }
-
-    public boolean isStoragePermissionGranted() {
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                == PackageManager.PERMISSION_GRANTED) {
-            return true;
-        } else {
-            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
-            return false;
-        }
     }
 }
